@@ -1,123 +1,88 @@
 # Rental Tracking System
 
-React frontend + Supabase backend. **Vercel is the configured deployment target; this repository has not yet been deployed to a Vercel project.**
+A web app for landlords to manage rental properties, tenants, leases, and rent payments. Tenants can apply using a QR code.
 
-## Features
+## Where it runs
 
-- Landlord authentication (Supabase Auth)
-- Property management (add units, rent, address)
-- Whole-house lease tracking (tenant, term dates, monthly rent, security deposit, and monthly due day)
-- Lease renewal reminders for leases ending in the next 60 days
-- Rent payment history with payment method, late fee, and receipt link
-- **Tenant self-registration via QR code** — landlord generates a QR, tenant scans it with their phone camera and creates their own profile
-- New tenant registrations start as `pending`; activating a lease approves the tenant
+- **App:** React + Vite. Run locally at `http://localhost:5173`.
+- **Planned hosting:** Vercel. This project has not been deployed to Vercel yet.
+- **API and database:** Supabase provides the API, login, and PostgreSQL database. The app reads the Supabase project URL and public anon/publishable key from environment variables.
+- **API client:** [`src/lib/supabase.js`](src/lib/supabase.js). Supabase database API: `<VITE_SUPABASE_URL>/rest/v1`. The app also calls the `register_tenant_via_qr` and `record_rent_payment` database functions.
 
-## Tech Stack
+## Run the app locally
 
-- **Frontend:** React + Vite + Tailwind CSS (CDN)
-- **Backend:** Supabase (PostgreSQL, Auth, Realtime, RLS)
-- **Hosting:** Vercel
+1. Install Node.js and npm.
+2. In a terminal, open this project folder and run:
 
-## Where the application, API, and database live
+   ```bash
+   npm install
+   cp .env.example .env
+   ```
 
-- **Web application:** Runs locally at `http://localhost:5173`. The production host is Vercel after you import this project and deploy it. The Vercel SPA rewrite is configured in [`vercel.json`](vercel.json).
-- **Backend API:** Supabase, configured by `VITE_SUPABASE_URL`. The app uses Supabase Auth and the auto-generated PostgREST API (`<VITE_SUPABASE_URL>/rest/v1`) through `@supabase/supabase-js`. Database functions are called through Supabase RPC, including `register_tenant_via_qr` and `record_rent_payment`.
-- **Database:** PostgreSQL hosted by the same Supabase project. Find it in the Supabase dashboard under **Database**; run setup SQL in **SQL Editor**. The browser app connects using the project URL and anon/publishable key. Never put the Supabase `service_role` key in this frontend.
-- **Project documentation:** This README is the setup and deployment guide. Database definitions and functions are in [`supabase/schema.sql`](supabase/schema.sql), [`supabase/schema_extensions.sql`](supabase/schema_extensions.sql), and (for an existing installation that needs the rent due day/payment function update) [`supabase/lease_payment_migration.sql`](supabase/lease_payment_migration.sql).
+3. In `.env`, enter the project URL and anon/publishable key from Supabase **Project Settings → API**:
 
-## Folder Structure
+   ```env
+   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anon-or-publishable-key
+   ```
 
-```
-rental tracking system/
-├── supabase/schema.sql          # Run this in Supabase SQL Editor
-├── src/
-│   ├── lib/supabase.js          # Supabase client
-│   ├── main.jsx                 # Entry point
-│   ├── App.jsx                  # Routes
-│   ├── components/
-│   │   ├── LoginForm.jsx        # Landlord sign-in / sign-up
-│   │   ├── Dashboard.jsx        # Properties, QR generation, tenant approvals
-│   │   ├── QRGenerator.jsx      # QR code image for tenant registration
-│   │   └── TenantRegister.jsx   # Public self-registration form (scanned via QR)
-├── .env.example                 # Copy to .env and fill in values
-├── vercel.json                  # Vercel SPA routing
-├── index.html
-├── vite.config.js
-└── package.json
-```
+4. Start the app:
 
-## Quick Start
+   ```bash
+   npm run dev
+   ```
 
-### 1. Install dependencies and configure the app
+5. Open `http://localhost:5173` in your browser.
 
-```bash
-cd "rental tracking system"
-npm install
-cp .env.example .env
-```
+The values that start with `VITE_` are included in the browser app. Use only the public anon/publishable key. Never use a Supabase `service_role` key or database password here.
 
-Edit `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your Supabase project's **Settings > API** page. These `VITE_` values are included in the browser build, so use only the anon/publishable key, never a service role or database password. QR registration links use the current site's domain automatically.
+## Set up the database
 
-### 2. Set up Supabase
+In your Supabase project, open **SQL Editor**. Run these files in order for a new database:
 
-1. Create a free project at [supabase.com](https://supabase.com)
-2. Go to **SQL Editor** in your Supabase dashboard
-3. Paste and run the entire contents of `supabase/schema.sql`
-4. Run `supabase/schema_extensions.sql` to add payment, lease deposit, rent due day, and maintenance tables and functions. Run both SQL files in order; each refreshes PostgREST's schema cache when it completes.
-5. Run `supabase/qr_public_access.sql` to let unauthenticated QR visitors validate active registration links. It only grants access to the property fields shown on the registration form.
-6. Go to **Settings > API** and copy your:
-   - Project URL → `VITE_SUPABASE_URL`
-   - `anon public` key → `VITE_SUPABASE_ANON_KEY`
+1. [`supabase/schema.sql`](supabase/schema.sql) — creates properties, QR registration tokens, tenants, leases, and the tenant registration function.
+2. [`supabase/schema_extensions.sql`](supabase/schema_extensions.sql) — creates payments, maintenance requests, expenses, and adds lease payment fields and functions.
+3. [`supabase/qr_public_access.sql`](supabase/qr_public_access.sql) — allows visitors to validate QR codes and view only the property details shown on the registration form.
+4. Run these table grants so signed-in landlords can use the app:
 
-### 3. Run locally
+   ```sql
+   grant select, insert, update, delete on public.properties, public.leases, public.tenants to authenticated;
+   grant select, insert, update on public.registration_tokens, public.payments to authenticated;
+   ```
 
-```bash
-npm run dev
-```
+The first two files create tables and are for a new database. Do not run them again on a database where those tables already exist. `lease_payment_migration.sql` is for an older database that already has the payments table but needs the rent due day/payment function update; it is not needed after running `schema_extensions.sql` on a new database.
 
-Open `http://localhost:5173`
+### Database schema at a glance
 
-The API client is initialized in [`src/lib/supabase.js`](src/lib/supabase.js). If requests return `permission denied`, ensure the relevant table grants exist for the signed-in `authenticated` role and keep Row Level Security enabled; the RLS policies determine which rows that user can access. For public QR registration, the public token lookup also needs the intended anon read grant/policy.
+| Table | What it stores | Main links |
+| --- | --- | --- |
+| `properties` | Landlord-owned rental properties: name, address, unit, rent, and status | Owned by a Supabase Auth user (`user_id`) |
+| `registration_tokens` | QR registration codes, expiry, and usage count | Belongs to a property (`property_id`) |
+| `tenants` | Tenant contact and application details, plus approval status | Associated with a property (`property_id`) |
+| `leases` | Tenant/property agreement, dates, rent, deposit, and due day | Links a tenant and property (`tenant_id`, `property_id`) |
+| `payments` | Rent payments, dates, payment method, status, fees, and receipt | Links to a lease, tenant, and property |
+| `maintenance_requests` | Repair requests, priority, status, vendor, and costs | Links to a property and tenant |
+| `expenses` | Property expenses, amount, date, category, and receipt | Links to a property |
+
+Row Level Security (RLS) is enabled so landlords can access records for their own properties. The grants above let signed-in users make requests; RLS policies still limit which rows they can access. The QR public access file handles the limited public permissions used by tenant QR registration.
 
 ## Deploy to Vercel
 
-Vercel is the planned production host; no live deployment URL is configured in this repository yet. Deployment requires a Vercel account and either a connected Git repository or the Vercel CLI.
+1. Import this project into Vercel from a Git repository, or deploy it with the Vercel CLI.
+2. In Vercel **Project Settings → Environment Variables**, add:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. Deploy the project. Vercel uses `npm run build`; [`vercel.json`](vercel.json) routes app pages to the React app.
+4. In Supabase **Authentication → URL Configuration**, set the deployed Vercel URL as the Site URL and add it to the allowed redirect URLs.
 
-### Option A: Vercel CLI
+QR links use the current site's domain automatically. Generate QR codes from the deployed app to create links for tenants to use online.
 
-```bash
-npm i -g vercel
-vercel
-```
+## Main app pages
 
-Follow the prompts. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel project dashboard under **Settings > Environment Variables**.
-
-### Option B: GitHub Integration
-
-1. Push this folder to a GitHub repository
-2. Connect the repo to Vercel
-3. Add environment variables in Vercel dashboard
-4. Deploy
-
-### Configure Supabase Auth for the deployed site
-
-After your first deploy, add the Vercel URL (e.g. `https://rental-tracking.vercel.app`) to the Supabase project's **Authentication > URL Configuration** as the Site URL and an allowed redirect URL. QR links use the active domain automatically, so links generated on the deployed site point to Vercel.
-
-## How the QR Tenant Registration Works
-
-1. **Landlord** logs in and adds a property on the Dashboard.
-2. Landlord clicks **Generate QR Code** for a property. A one-time token is created in Supabase, valid for 7 days.
-3. The QR code image encodes a URL like:
-   `https://your-app.vercel.app/register/<token>`
-4. Landlord prints/shows the QR code at the property.
-5. **Tenant** scans it with their phone camera → the registration page opens.
-6. Tenant fills in their profile (name, email, phone, emergency contact, address) and submits.
-7. Supabase validates the token atomically (via `register_tenant_via_qr` function), creates the tenant as `pending`, and creates a pending lease.
-8. **Landlord** sees the application in the Dashboard under **Pending Tenant Applications** and clicks **Approve** to activate the tenant.
-
-## Security
-
-- Row Level Security (RLS) ensures landlords only see their own properties and tenants.
-- The QR registration function (`register_tenant_via_qr`) runs with `SECURITY DEFINER` so it can validate tokens and insert tenants atomically.
-- Tenant profiles start as `pending` and must be manually approved by the landlord.
-- Tokens expire after 7 days and are single-use by default.
+- `/login` — landlord sign in or sign up
+- `/dashboard` — property overview and QR code creation
+- `/properties` — property list
+- `/properties/:id` — property details and edit form
+- `/leases` — manage leases and tenant approvals
+- `/payments` — record and review rent payments
+- `/register/:token` — public tenant registration opened from a QR code
