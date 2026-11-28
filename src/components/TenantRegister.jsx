@@ -30,36 +30,23 @@ export default function TenantRegister() {
     }
 
     async function validateToken() {
-      const { data, error: err } = await supabase
-        .from('registration_tokens')
-        .select(
-          `
-          property_id,
-          properties (
-            id,
-            name,
-            address,
-            unit_name,
-            monthly_rent
-          )
-        `
-        )
-        .eq('token', token)
-        .eq('is_active', true)
-        .gt('expires_at', new Date().toISOString())
-        .maybeSingle();
+      const { data, error: err } = await supabase.rpc('get_registration_property', {
+        p_token: token,
+      });
+      const registeredProperty = Array.isArray(data) ? data[0] : null;
 
-      if (err || !data) {
+      if (err || !registeredProperty) {
         setError(err ? `Could not validate this QR code: ${err.message}` : 'This QR code is invalid, expired, or has already been used.');
         return;
       }
 
-      if (!data.properties) {
-        setError('The property for this QR code could not be found. Ask the landlord to generate a new code.');
-        return;
-      }
-
-      setProperty(data.properties);
+      setProperty({
+        id: registeredProperty.property_id,
+        name: registeredProperty.name,
+        address: registeredProperty.address,
+        unit_name: registeredProperty.unit_name,
+        monthly_rent: registeredProperty.monthly_rent,
+      });
       setValidated(true);
     }
 
