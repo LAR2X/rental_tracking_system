@@ -16,6 +16,18 @@
   @page { margin: 16mm; }
 }
 
+@media print {
+  body:has(.receipt-print-card) .app-sidebar,
+  body:has(.receipt-print-card) .mobile-nav,
+  body:has(.receipt-print-card) .page-header,
+  body:has(.receipt-print-card) .page-content > :not(.receipt-print-backdrop) { display: none !important; }
+  body:has(.receipt-print-card) .app-main { margin: 0 !important; padding: 0 !important; }
+  body:has(.receipt-print-card) .page-content { padding: 0 !important; }
+  body:has(.receipt-print-card) .receipt-print-backdrop { position: static !important; display: block !important; overflow: visible !important; padding: 0 !important; background: white !important; backdrop-filter: none !important; }
+  body:has(.receipt-print-card) .receipt-print-card { width: 100% !important; max-width: none !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
+  body:has(.receipt-print-card) .receipt-actions { display: none !important; }
+}
+
 :root { font-family: 'DM Sans', sans-serif; color: #202c25; background: #f5f6f2; font-synthesis: none; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: #f5f6f2; }
 button, input, textarea, select { font: inherit; }

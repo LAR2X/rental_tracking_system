@@ -21,9 +21,9 @@ security definer
 set search_path = public, pg_temp
 as $$
   select exists (
-    select 1 from public.landlord_access
-    where email = lower(coalesce(auth.jwt() ->> 'email', ''))
-      and is_active = true
+    select 1 from public.landlord_access as access
+    where access.email = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and access.is_active = true
   );
 $$;
 
@@ -34,6 +34,9 @@ grant execute on function public.has_active_landlord_access() to authenticated;
 drop policy if exists "Users can view their own properties" on public.properties;
 drop policy if exists "Users can insert their own properties" on public.properties;
 drop policy if exists "Users can update their own properties" on public.properties;
+drop policy if exists "Approved landlords can view their own properties" on public.properties;
+drop policy if exists "Approved landlords can insert their own properties" on public.properties;
+drop policy if exists "Approved landlords can update their own properties" on public.properties;
 
 create policy "Approved landlords can view their own properties" on public.properties
   for select to authenticated
@@ -62,23 +65,29 @@ as $$
   limit 1;
 $$;
 
-create or replace function public.list_landlord_access()
-returns table (email text, role text, is_active boolean, created_at timestamptz)
+drop function if exists public.list_landlord_access();
+create function public.list_landlord_access()
+returns setof jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
 begin
   if not exists (
-    select 1 from public.landlord_access
-    where email = lower(coalesce(auth.jwt() ->> 'email', ''))
-      and role = 'admin' and is_active = true
+    select 1 from public.landlord_access as access
+    where access.email = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and access.role = 'admin' and access.is_active = true
   ) then
     raise exception 'Administrator access is required.';
   end if;
 
   return query
-  select access.email, access.role, access.is_active, access.created_at
+  select jsonb_build_object(
+    'email', access.email,
+    'role', access.role,
+    'is_active', access.is_active,
+    'created_at', access.created_at
+  )
   from public.landlord_access as access
   order by access.role, access.email;
 end;
@@ -101,9 +110,9 @@ declare
   v_active_admins bigint;
 begin
   if not exists (
-    select 1 from public.landlord_access
-    where email = lower(coalesce(auth.jwt() ->> 'email', ''))
-      and role = 'admin' and is_active = true
+    select 1 from public.landlord_access as admin_access
+    where admin_access.email = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and admin_access.role = 'admin' and admin_access.is_active = true
   ) then
     raise exception 'Administrator access is required.';
   end if;
@@ -115,14 +124,15 @@ begin
     raise exception 'Role must be admin or landlord.';
   end if;
 
-  select role, is_active into v_existing_role, v_existing_active
-  from public.landlord_access where email = v_email;
+  select existing_access.role, existing_access.is_active into v_existing_role, v_existing_active
+  from public.landlord_access as existing_access
+  where existing_access.email = v_email;
 
   if v_existing_role = 'admin' and v_existing_active
      and (p_role <> 'admin' or not p_is_active) then
     select count(*) into v_active_admins
-    from public.landlord_access
-    where role = 'admin' and is_active = true;
+    from public.landlord_access as active_admin
+    where active_admin.role = 'admin' and active_admin.is_active = true;
     if v_active_admins <= 1 then
       raise exception 'You cannot disable the last active administrator.';
     end if;
