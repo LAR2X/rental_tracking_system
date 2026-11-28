@@ -78,7 +78,7 @@ QR links use the current site's domain automatically. Generate QR codes from the
 - `/dashboard` — property overview and QR code creation
 - `/properties` — property list
 - `/properties/:id` — property details and edit form
-- `/leases` — manage leases and tenant approvals
+- `/leases` — manage leases, tenant approvals, and tenant contact information
 - `/payments` — record payments, print or reprint receipts, and open a prefilled email draft for the tenant
 - `/reports` — filter rent payments by date and print or save the report as PDF
 - `/landlords` — admin-only page to allow or block landlord emails
