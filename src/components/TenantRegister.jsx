@@ -34,7 +34,7 @@ export default function TenantRegister() {
         .from('registration_tokens')
         .select(
           `
-          *,
+          property_id,
           properties (
             id,
             name,
@@ -50,7 +50,12 @@ export default function TenantRegister() {
         .maybeSingle();
 
       if (err || !data) {
-        setError('Invalid or expired QR code.');
+        setError(err ? `Could not validate this QR code: ${err.message}` : 'This QR code is invalid, expired, or has already been used.');
+        return;
+      }
+
+      if (!data.properties) {
+        setError('The property for this QR code could not be found. Ask the landlord to generate a new code.');
         return;
       }
 

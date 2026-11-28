@@ -64,7 +64,8 @@ Edit `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your S
 2. Go to **SQL Editor** in your Supabase dashboard
 3. Paste and run the entire contents of `supabase/schema.sql`
 4. Run `supabase/schema_extensions.sql` to add payment, lease deposit, rent due day, and maintenance tables and functions. Run both SQL files in order; each refreshes PostgREST's schema cache when it completes.
-5. Go to **Settings > API** and copy your:
+5. Run `supabase/qr_public_access.sql` to let unauthenticated QR visitors validate active registration links. It only grants access to the property fields shown on the registration form.
+6. Go to **Settings > API** and copy your:
    - Project URL → `VITE_SUPABASE_URL`
    - `anon public` key → `VITE_SUPABASE_ANON_KEY`
 
