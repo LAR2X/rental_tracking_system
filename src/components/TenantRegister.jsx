@@ -70,8 +70,9 @@ export default function TenantRegister() {
       p_address: form.address,
     });
 
-    if (err || !data?.success) {
-      setError(err?.message || data?.message || 'Registration failed.');
+    const result = Array.isArray(data) ? data[0] : data;
+    if (err || !result?.success) {
+      setError(err?.message || result?.message || 'Registration failed.');
       setSubmitting(false);
       return;
     }

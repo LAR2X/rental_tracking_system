@@ -42,13 +42,8 @@ In your Supabase project, open **SQL Editor**. Run these files in order for a ne
 
 1. [`supabase/schema.sql`](supabase/schema.sql) — creates properties, QR registration tokens, tenants, leases, and the tenant registration function.
 2. [`supabase/schema_extensions.sql`](supabase/schema_extensions.sql) — creates payments, maintenance requests, expenses, and adds lease payment fields and functions.
-3. [`supabase/qr_public_access.sql`](supabase/qr_public_access.sql) — allows visitors to validate QR codes and view only the property details shown on the registration form.
-4. Run these table grants so signed-in landlords can use the app:
-
-   ```sql
-   grant select, insert, update, delete on public.properties, public.leases, public.tenants to authenticated;
-   grant select, insert, update on public.registration_tokens, public.payments to authenticated;
-   ```
+3. [`supabase/qr_public_access.sql`](supabase/qr_public_access.sql) — grants the signed-in app access to its tables and sets up the secure public QR lookup and submission functions. This file is safe to rerun if you need to repair permissions.
+4. [`supabase/landlord_access.sql`](supabase/landlord_access.sql) — enforces the landlord email allowlist, creates the admin tools, and seeds the first admin. Its seed email must match the admin's Supabase login email.
 
 The first two files create tables and are for a new database. Do not run them again on a database where those tables already exist. `lease_payment_migration.sql` is for an older database that already has the payments table but needs the rent due day/payment function update; it is not needed after running `schema_extensions.sql` on a new database.
 
@@ -64,7 +59,7 @@ The first two files create tables and are for a new database. Do not run them ag
 | `maintenance_requests` | Repair requests, priority, status, vendor, and costs | Links to a property and tenant |
 | `expenses` | Property expenses, amount, date, category, and receipt | Links to a property |
 
-Row Level Security (RLS) is enabled so landlords can access records for their own properties. The grants above let signed-in users make requests; RLS policies still limit which rows they can access. The QR public access file handles the limited public permissions used by tenant QR registration.
+Row Level Security (RLS) is enabled so landlords can access records for their own properties. Table grants let signed-in users make requests; RLS policies still limit which rows they can access. Public visitors use the QR functions and do not get direct access to the property or token tables.
 
 ## Deploy to Vercel
 
@@ -85,4 +80,8 @@ QR links use the current site's domain automatically. Generate QR codes from the
 - `/properties/:id` — property details and edit form
 - `/leases` — manage leases and tenant approvals
 - `/payments` — record and review rent payments
+- `/reports` — filter rent payments by date and print or save the report as PDF
+- `/landlords` — admin-only page to allow or block landlord emails
 - `/register/:token` — public tenant registration opened from a QR code
+
+Newly created accounts cannot access landlord pages until an admin allows their email. The first admin is seeded by `landlord_access.sql`; admins manage other accounts from **Landlord access** in the app.

@@ -147,6 +147,8 @@ returns table (
   tenant_id uuid
 )
 language plpgsql
+security definer
+set search_path = public, pg_temp
 as $$
 declare
   v_token record;
@@ -164,11 +166,13 @@ begin
 
   if not found then
     return query select false, 'Invalid or expired QR token', null;
+    return;
   end if;
 
   -- Prevent duplicate email
   if exists (select 1 from tenants where email = p_email) then
     return query select false, 'Email is already registered', null;
+    return;
   end if;
 
   -- Create the tenant profile (status = pending for landlord approval)
@@ -194,6 +198,9 @@ begin
   return query select true, 'Tenant profile created successfully. Awaiting landlord approval.', tenant_id;
 end;
 $$;
+
+revoke all on function public.register_tenant_via_qr(text, uuid, text, text, text, text, text, text, text) from public;
+grant execute on function public.register_tenant_via_qr(text, uuid, text, text, text, text, text, text, text) to anon, authenticated;
 
 -- Refresh PostgREST so the frontend sees the newly created public tables.
 notify pgrst, 'reload schema';

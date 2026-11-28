@@ -6,6 +6,8 @@ const navigation = [
   { label: 'Properties', path: '/properties', icon: '▦' },
   { label: 'Leases', path: '/leases', icon: '▤' },
   { label: 'Rent payments', path: '/payments', icon: '₱' },
+  { label: 'Reports', path: '/reports', icon: '▧' },
+  { label: 'Landlord access', path: '/landlords', icon: '♙' },
 ];
 
 export default function AppShell({ title, description, action, children }) {
@@ -14,8 +16,8 @@ export default function AppShell({ title, description, action, children }) {
     <div className="app-frame">
       <aside className="app-sidebar">
         <Link to="/dashboard" className="brand-lockup">
-          <span className="brand-mark">H</span>
-          <span><strong>Haven</strong><small>PROPERTY MANAGER</small></span>
+          <span className="brand-mark">R</span>
+          <span><strong>Rental Tracking</strong><small>SYSTEM</small></span>
         </Link>
         <p className="sidebar-label">WORKSPACE</p>
         <nav className="sidebar-nav" aria-label="Main navigation">

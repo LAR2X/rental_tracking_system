@@ -13,12 +13,17 @@ import PropertyList from './components/PropertyList';
 import PropertyDetail from './components/PropertyDetail';
 import LeaseManagement from './components/LeaseManagement';
 import PaymentCollection from './components/PaymentCollection';
+import Reports from './components/Reports';
+import LandlordAccess from './components/LandlordAccess';
 
 // ---------- Protected Route ----------
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children, adminOnly = false }) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
+  const [accessRole, setAccessRole] = useState(null);
+  const [checkingAccess, setCheckingAccess] = useState(false);
+  const [accessError, setAccessError] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -47,9 +52,34 @@ function ProtectedRoute({ children }) {
     };
   }, []);
 
-  if (loading) return <div className="loading-screen"><span className="loading-spinner" /><p>Connecting to your rental workspace…</p></div>;
+  useEffect(() => {
+    if (!session) {
+      setAccessRole(null);
+      setCheckingAccess(false);
+      return;
+    }
+    let mounted = true;
+    setCheckingAccess(true);
+    setAccessError('');
+    supabase.rpc('get_my_landlord_access').then(({ data, error }) => {
+      if (!mounted) return;
+      if (error) setAccessError(error.message);
+      const record = Array.isArray(data) ? data[0] : data;
+      setAccessRole(record?.role || null);
+      setCheckingAccess(false);
+    }).catch((error) => {
+      if (!mounted) return;
+      setAccessError(error.message || 'Could not check landlord access.');
+      setCheckingAccess(false);
+    });
+    return () => { mounted = false; };
+  }, [session?.user?.id]);
+
+  if (loading || checkingAccess) return <div className="loading-screen"><span className="loading-spinner" /><p>Checking your landlord access…</p></div>;
   if (authError) return <div className="loading-screen"><div className="connection-card"><span className="connection-mark">!</span><h1>Couldn’t reach your workspace</h1><p>{authError}</p><button onClick={() => window.location.reload()}>Try again</button></div></div>;
   if (!session) return <Navigate to="/login" replace />;
+  if (accessError) return <div className="loading-screen"><div className="connection-card"><span className="connection-mark">!</span><h1>Could not verify access</h1><p>{accessError}. Check that the landlord access SQL setup has been run.</p><button onClick={() => supabase.auth.signOut()}>Sign out</button></div></div>;
+  if (!accessRole || (adminOnly && accessRole !== 'admin')) return <div className="loading-screen"><div className="connection-card"><span className="connection-mark">!</span><h1>Landlord access required</h1><p>{!accessRole ? 'This account is not approved for the landlord workspace yet. Ask an admin to allow your email.' : 'Only an admin can manage landlord access.'}</p><button onClick={() => supabase.auth.signOut()}>Sign out</button></div></div>;
 
   return children;
 }
@@ -106,6 +136,22 @@ export default function App() {
           element={
             <ProtectedRoute>
               <PaymentCollection />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute>
+              <Reports />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/landlords"
+          element={
+            <ProtectedRoute adminOnly>
+              <LandlordAccess />
             </ProtectedRoute>
           }
         />
