@@ -55,7 +55,8 @@ export default function PaymentCollection() {
   const totalCollected = payments.filter((payment) => payment.status === 'paid').reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
   const rentDue = leases.filter((lease) => lease.status === 'active').map((lease) => {
     const paid = payments.filter((payment) => payment.lease_id === lease.id && payment.status === 'paid' && payment.due_date?.startsWith(month)).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-    const dueDate = new Date(now.getFullYear(), now.getMonth(), Number(lease.rent_due_day || 1));
+    const dueDay = Number(lease.rent_due_day || 1);
+    const dueDate = new Date(now.getFullYear(), now.getMonth(), Math.min(dueDay, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()));
     return { lease, dueDate, remaining: Math.max(0, Number(lease.monthly_rent || 0) - paid) };
   }).filter((item) => item.remaining > 0);
   const overdue = rentDue.filter((item) => now > item.dueDate).reduce((sum, item) => sum + item.remaining, 0);

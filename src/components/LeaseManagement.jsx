@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import AppShell from './AppShell';
 
-const emptyForm = { property_id: '', tenant_id: '', start_date: '', end_date: '', monthly_rent: '', deposit_amount: '0', rent_due_day: '1', status: 'active' };
+const emptyForm = { property_id: '', tenant_id: '', start_date: '', end_date: '', monthly_rent: '', advance_rent: '0', deposit_amount: '0', status: 'active' };
 const emptyTenantForm = { full_name: '', email: '', phone: '', id_number: '', emergency_contact_name: '', emergency_contact_phone: '', address: '' };
 
 export default function LeaseManagement() {
@@ -31,7 +31,7 @@ export default function LeaseManagement() {
   }
   async function saveLease(event) {
     event.preventDefault(); setSaving(true); setError('');
-    const values = { property_id: form.property_id, tenant_id: form.tenant_id, start_date: form.start_date, end_date: form.end_date || null, monthly_rent: Number(form.monthly_rent), deposit_amount: Number(form.deposit_amount || 0), rent_due_day: Number(form.rent_due_day), status: form.status };
+    const values = { property_id: form.property_id, tenant_id: form.tenant_id, start_date: form.start_date, end_date: form.end_date || null, monthly_rent: Number(form.monthly_rent), advance_rent: Number(form.advance_rent || 0), deposit_amount: Number(form.deposit_amount || 0), rent_due_day: Number(form.start_date.slice(8, 10)), status: form.status };
     const { data: pendingLease } = await supabase.from('leases').select('id').eq('property_id', form.property_id).eq('tenant_id', form.tenant_id).eq('status', 'pending').maybeSingle();
     const { error: saveError } = pendingLease ? await supabase.from('leases').update(values).eq('id', pendingLease.id) : await supabase.from('leases').insert(values);
     setSaving(false);
@@ -94,7 +94,7 @@ export default function LeaseManagement() {
       <FormField label="Rental property"><select required value={form.property_id} onChange={(e) => { const propertyId = e.target.value; const property = properties.find((item) => item.id === propertyId); setForm({ ...form, property_id: propertyId, tenant_id: '', monthly_rent: property?.monthly_rent ? String(property.monthly_rent) : form.monthly_rent }); }}><option value="">Choose a house</option>{properties.map((property) => <option key={property.id} value={property.id}>{property.name} · {property.address || 'Address not added'}</option>)}</select></FormField>
       <FormField label="Tenant"><select required value={form.tenant_id} onChange={(e) => setForm({ ...form, tenant_id: e.target.value })}><option value="">Choose a tenant</option>{availableTenants.map((tenant) => <option key={tenant.id} value={tenant.id}>{tenant.full_name} · {tenant.status}</option>)}</select></FormField>
       <div className="grid gap-4 sm:grid-cols-2"><FormField label="Lease starts"><input required type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} /></FormField><FormField label="Lease ends (optional)"><input type="date" min={form.start_date} value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} /></FormField></div>
-      <div className="grid gap-4 sm:grid-cols-3"><FormField label="Monthly rent"><div className="money-input"><span>₱</span><input required min="1" type="number" value={form.monthly_rent} onChange={(e) => setForm({ ...form, monthly_rent: e.target.value })} /></div></FormField><FormField label="Security deposit"><div className="money-input"><span>₱</span><input min="0" type="number" value={form.deposit_amount} onChange={(e) => setForm({ ...form, deposit_amount: e.target.value })} /></div></FormField><FormField label="Due day"><input required min="1" max="28" type="number" value={form.rent_due_day} onChange={(e) => setForm({ ...form, rent_due_day: e.target.value })} /></FormField></div>
+      <div className="grid gap-4 sm:grid-cols-2"><FormField label="Monthly rent"><div className="money-input"><span>₱</span><input required min="1" type="number" value={form.monthly_rent} onChange={(e) => setForm({ ...form, monthly_rent: e.target.value })} /></div></FormField><FormField label="Advance rent"><div className="money-input"><span>₱</span><input min="0" type="number" value={form.advance_rent} onChange={(e) => setForm({ ...form, advance_rent: e.target.value })} /></div></FormField><FormField label="Security deposit"><div className="money-input"><span>₱</span><input min="0" type="number" value={form.deposit_amount} onChange={(e) => setForm({ ...form, deposit_amount: e.target.value })} /></div></FormField><FormField label="Monthly due day (from lease start)"><input readOnly value={form.start_date ? Number(form.start_date.slice(8, 10)) : ''} placeholder="Choose lease start date" className="bg-gray-50" /></FormField></div>
       <FormField label="Lease status"><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="active">Active</option><option value="pending">Pending</option></select></FormField>
       <div className="flex justify-end gap-2 pt-2"><button type="button" onClick={() => setShowForm(false)} className="modal-cancel">Cancel</button><button disabled={saving} className="modal-submit disabled:opacity-50">{saving ? 'Saving…' : 'Save lease'}</button></div>
     </form></div></div>}

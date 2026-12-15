@@ -61,6 +61,9 @@ create table leases (
   start_date date,
   end_date date,
   monthly_rent numeric,
+  advance_rent numeric not null default 0,
+  deposit_amount numeric default 0,
+  rent_due_day integer not null default 1 check (rent_due_day between 1 and 31),
   status text default 'pending',
   created_at timestamptz default now()
 );

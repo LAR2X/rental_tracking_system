@@ -211,11 +211,12 @@ create policy "Owners can manage expenses for their properties" on expenses
 -- ENHANCE LEASES with more fields
 -- ---------------------------------------------------------
 alter table leases add column if not exists deposit_amount numeric default 0;
+alter table leases add column if not exists advance_rent numeric not null default 0;
 alter table leases add column if not exists deposit_returned boolean default false;
 alter table leases add column if not exists rent_increase_percent numeric default 0;
 alter table leases add column if not exists renewal_notice_days integer default 30;
 alter table leases add column if not exists signed_lease_url text;
-alter table leases add column if not exists rent_due_day integer not null default 1 check (rent_due_day between 1 and 28);
+alter table leases add column if not exists rent_due_day integer not null default 1 check (rent_due_day between 1 and 31);
 
 -- A payment is dated to the lease's configured due day in the month it was received.
 create or replace function public.record_rent_payment(
