@@ -70,9 +70,9 @@ export default function LeaseManagement() {
   }
   async function deleteTenant() {
     const tenantName = editingTenant?.full_name || 'this tenant';
-    if (!window.confirm(`Delete ${tenantName}? This cannot be undone. Tenants linked to lease or payment history may not be deletable.`)) return;
+    if (!window.confirm(`Delete ${tenantName}? The tenant profile will be removed, while lease, payment, and maintenance history will be kept without the tenant link.`)) return;
     setSaving(true); setError('');
-    const { error: deleteError } = await supabase.from('tenants').delete().eq('id', editingTenant.id);
+    const { error: deleteError } = await supabase.rpc('delete_tenant_profile', { p_tenant_id: editingTenant.id });
     setSaving(false);
     if (deleteError) { setError(`Could not delete tenant. ${deleteError.message}`); return; }
     setEditingTenant(null); setTenantForm(emptyTenantForm); loadData();
