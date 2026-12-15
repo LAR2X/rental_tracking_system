@@ -68,6 +68,15 @@ export default function LeaseManagement() {
     if (updateError) { setError(updateError.message); return; }
     setEditingTenant(null); setTenantForm(emptyTenantForm); loadData();
   }
+  async function deleteTenant() {
+    const tenantName = editingTenant?.full_name || 'this tenant';
+    if (!window.confirm(`Delete ${tenantName}? This cannot be undone. Tenants linked to lease or payment history may not be deletable.`)) return;
+    setSaving(true); setError('');
+    const { error: deleteError } = await supabase.from('tenants').delete().eq('id', editingTenant.id);
+    setSaving(false);
+    if (deleteError) { setError(`Could not delete tenant. ${deleteError.message}`); return; }
+    setEditingTenant(null); setTenantForm(emptyTenantForm); loadData();
+  }
   const availableTenants = tenants.filter((tenant) => !form.property_id || tenant.property_id === form.property_id);
   const today = new Date().toISOString().slice(0, 10);
   const renewalDate = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
@@ -94,7 +103,7 @@ export default function LeaseManagement() {
       <div className="grid gap-4 sm:grid-cols-2"><FormField label="Phone number"><input value={tenantForm.phone} onChange={(event) => setTenantForm({ ...tenantForm, phone: event.target.value })} /></FormField><FormField label="ID number"><input value={tenantForm.id_number} onChange={(event) => setTenantForm({ ...tenantForm, id_number: event.target.value })} /></FormField></div>
       <div className="grid gap-4 sm:grid-cols-2"><FormField label="Emergency contact name"><input value={tenantForm.emergency_contact_name} onChange={(event) => setTenantForm({ ...tenantForm, emergency_contact_name: event.target.value })} /></FormField><FormField label="Emergency contact phone"><input value={tenantForm.emergency_contact_phone} onChange={(event) => setTenantForm({ ...tenantForm, emergency_contact_phone: event.target.value })} /></FormField></div>
       <FormField label="Address"><textarea rows="3" value={tenantForm.address} onChange={(event) => setTenantForm({ ...tenantForm, address: event.target.value })} /></FormField>
-      <div className="flex justify-end gap-2 pt-2"><button type="button" onClick={() => setEditingTenant(null)} className="modal-cancel">Cancel</button><button disabled={saving} className="modal-submit disabled:opacity-50">{saving ? 'Saving…' : 'Save tenant'}</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2"><button type="button" disabled={saving} onClick={deleteTenant} className="rounded-lg px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">Delete tenant</button><div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingTenant(null)} className="modal-cancel">Cancel</button><button disabled={saving} className="modal-submit disabled:opacity-50">{saving ? 'Saving…' : 'Save tenant'}</button></div></div>
     </form></div></div>}
   </AppShell>;
 }

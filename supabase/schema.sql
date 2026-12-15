@@ -118,6 +118,11 @@ create policy "Owners can update tenants of their properties" on tenants
     exists (select 1 from properties where properties.id = tenants.property_id and properties.user_id = auth.uid())
   );
 
+create policy "Owners can delete tenants of their properties" on tenants
+  for delete using (
+    exists (select 1 from properties where properties.id = tenants.property_id and properties.user_id = auth.uid())
+  );
+
 -- Leases: owners can manage leases for their properties
 create policy "Owners can manage leases for their properties" on leases
   for all using (
